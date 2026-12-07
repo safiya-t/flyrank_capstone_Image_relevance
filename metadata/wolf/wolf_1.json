@@ -1,0 +1,15 @@
+{
+  "image_filename": "wolf_1.jpg",
+  "subject": "wolf",
+  "category": "wolf",
+  "description": "A gray-brown wolf standing on dark woodland ground, shown in a close view.",
+  "attributes": [
+    { "name": "coat", "value": "gray and brown fur" },
+    { "name": "pose", "value": "standing" },
+    { "name": "setting", "value": "woodland ground" },
+    { "name": "composition", "value": "close view" }
+  ],
+  "confidence": null,
+  "metadata_source": "manual_visual_review",
+  "model": null
+}

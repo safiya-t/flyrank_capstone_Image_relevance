@@ -1,0 +1,14 @@
+{
+  "image_filename": "Dog_1.jpg",
+  "subject": "dog",
+  "category": "dog",
+  "description": "A light-colored dog shown in close-up outdoors with green foliage behind it.",
+  "attributes": [
+    { "name": "coat", "value": "light cream fur" },
+    { "name": "setting", "value": "green outdoor background" },
+    { "name": "composition", "value": "close-up portrait" }
+  ],
+  "confidence": null,
+  "metadata_source": "manual_visual_review",
+  "model": null
+}

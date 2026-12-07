@@ -1,0 +1,15 @@
+{
+  "image_filename": "cat_2.jpg",
+  "subject": "cat",
+  "category": "cat",
+  "description": "An orange and white cat resting on a cat tree indoors, shown in side view.",
+  "attributes": [
+    { "name": "coat", "value": "orange and white fur" },
+    { "name": "pose", "value": "resting" },
+    { "name": "setting", "value": "indoors on a cat tree" },
+    { "name": "composition", "value": "side view" }
+  ],
+  "confidence": null,
+  "metadata_source": "manual_visual_review",
+  "model": null
+}

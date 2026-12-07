@@ -1,0 +1,15 @@
+{
+  "image_filename": "fox_2.jpg",
+  "subject": "red fox",
+  "category": "red_fox",
+  "description": "A red fox sitting on a stone surface beside green plants.",
+  "attributes": [
+    { "name": "coat", "value": "red-orange fur with white and gray areas" },
+    { "name": "pose", "value": "sitting" },
+    { "name": "setting", "value": "stone surface beside green plants" },
+    { "name": "composition", "value": "side view" }
+  ],
+  "confidence": null,
+  "metadata_source": "manual_visual_review",
+  "model": null
+}

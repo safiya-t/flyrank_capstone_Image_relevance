@@ -1,0 +1,15 @@
+{
+  "image_filename": "wolf_2.jpg",
+  "subject": "wolf",
+  "category": "wolf",
+  "description": "A close-up of a gray, brown, and white wolf facing forward.",
+  "attributes": [
+    { "name": "coat", "value": "gray, brown, and white fur" },
+    { "name": "pose", "value": "facing forward" },
+    { "name": "setting", "value": "dark outdoor background" },
+    { "name": "composition", "value": "close-up portrait" }
+  ],
+  "confidence": null,
+  "metadata_source": "manual_visual_review",
+  "model": null
+}

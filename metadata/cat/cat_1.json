@@ -1,0 +1,15 @@
+{
+  "image_filename": "cat_1.jpg",
+  "subject": "cat",
+  "category": "cat",
+  "description": "A gray and white cat in close-up against a red fabric background.",
+  "attributes": [
+    { "name": "coat", "value": "gray and white fur" },
+    { "name": "eyes", "value": "green" },
+    { "name": "setting", "value": "red fabric background" },
+    { "name": "composition", "value": "close-up portrait" }
+  ],
+  "confidence": null,
+  "metadata_source": "manual_visual_review",
+  "model": null
+}

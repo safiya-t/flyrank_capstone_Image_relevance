@@ -19,6 +19,17 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      VISION_MODE: ${VISION_MODE:-offline}
+      METADATA_DIR: /app/metadata
+      EMBEDDING_MODE: ${EMBEDDING_MODE:-local}
+      LOW_CONFIDENCE_THRESHOLD: ${LOW_CONFIDENCE_THRESHOLD:-0.5}
+      IMAGE_STORAGE_DIR: /app/images
+      HF_HOME: /app/model-cache
+    volumes:
+      - ./images:/app/images:ro
+      - ./metadata:/app/metadata:ro
+      - huggingface_cache:/app/model-cache
     ports:
       - "8000:8000"
     depends_on:
@@ -27,3 +38,4 @@ services:
 
 volumes:
   postgres_data:
+  huggingface_cache:

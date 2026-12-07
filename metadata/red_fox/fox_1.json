@@ -1,0 +1,15 @@
+{
+  "image_filename": "fox_1.jpg",
+  "subject": "red fox",
+  "category": "red_fox",
+  "description": "A red fox standing on snow, shown in side view.",
+  "attributes": [
+    { "name": "coat", "value": "red-orange fur with dark legs" },
+    { "name": "pose", "value": "standing" },
+    { "name": "setting", "value": "snow-covered ground" },
+    { "name": "composition", "value": "side view" }
+  ],
+  "confidence": null,
+  "metadata_source": "manual_visual_review",
+  "model": null
+}

@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 venv/
 postgres_data/
+tests/
+pytest_cache/

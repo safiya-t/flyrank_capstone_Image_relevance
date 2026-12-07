@@ -3,3 +3,7 @@ uvicorn[standard]
 SQLAlchemy
 psycopg2-binary
 python-dotenv
+google-genai
+httpx
+sentence-transformers
+numpy

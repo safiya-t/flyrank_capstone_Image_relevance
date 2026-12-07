@@ -1,0 +1,15 @@
+{
+  "image_filename": "dog_2.jpg",
+  "subject": "dog",
+  "category": "dog",
+  "description": "A black and tan German Shepherd sitting in front of a brick wall.",
+  "attributes": [
+    { "name": "coat", "value": "black and tan fur" },
+    { "name": "pose", "value": "sitting" },
+    { "name": "setting", "value": "brick wall" },
+    { "name": "breed", "value": "German Shepherd" }
+  ],
+  "confidence": null,
+  "metadata_source": "manual_visual_review",
+  "model": null
+}

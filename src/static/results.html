@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Image analysis results | FlyRank</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182b27;
+      --muted: #697772;
+      --line: #e1e9e5;
+      --surface: #ffffff;
+      --canvas: #f4f7f5;
+      --green: #176b52;
+      --green-soft: #e7f4ee;
+      --amber: #8b5a09;
+      --amber-soft: #fff3d8;
+      --red: #9c3838;
+      --red-soft: #fdecec;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell { max-width: 1240px; margin: 0 auto; padding: 40px 28px 56px; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px, 4vw, 42px); letter-spacing: -.04em; line-height: 1.1; }
+    .intro { max-width: 620px; margin: 12px 0 26px; color: var(--muted); line-height: 1.6; }
+
+    .toolbar { display: grid; grid-template-columns: minmax(210px, 1.5fr) repeat(2, minmax(150px, .8fr)) auto; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 24px #18372a08; }
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .field label { color: var(--muted); font-size: 12px; font-weight: 650; }
+    .field input, .field select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: #fff; outline: none; }
+    .field input:focus, .field select:focus { border-color: var(--green); box-shadow: 0 0 0 3px #176b521c; }
+    .toolbar-actions { display: flex; align-items: end; gap: 8px; }
+    .button { min-height: 42px; padding: 0 15px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: #fff; font-weight: 650; }
+    .button.primary { border-color: var(--green); color: #fff; background: var(--green); }
+    .button:disabled { cursor: not-allowed; opacity: .48; }
+
+    .results-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 26px 2px 14px; }
+    .results-count { color: var(--muted); font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .card { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: 0 6px 20px #18372a06; }
+    .preview { position: relative; display: grid; place-items: center; height: 205px; overflow: hidden; color: var(--muted); background: #e9efeb; }
+    .preview img { width: 100%; height: 100%; object-fit: cover; }
+    .preview-fallback { padding: 18px; text-align: center; font-size: 13px; }
+    .card-body { padding: 16px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .filename { overflow-wrap: anywhere; margin: 1px 0 0; font-size: 16px; line-height: 1.35; }
+    .badge { flex: none; padding: 5px 9px; border-radius: 999px; font-size: 11px; font-weight: 750; text-transform: capitalize; }
+    .badge.processed, .badge.completed { color: var(--green); background: var(--green-soft); }
+    .badge.processing { color: var(--amber); background: var(--amber-soft); }
+    .badge.low-confidence { color: var(--amber); background: var(--amber-soft); }
+    .badge.failed { color: var(--red); background: var(--red-soft); }
+    .badge.pending { color: var(--amber); background: var(--amber-soft); }
+    .category { margin: 7px 0 14px; color: var(--muted); font-size: 13px; }
+    .subject { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+    .caption, .notice { margin: 0; color: #53615c; font-size: 13px; line-height: 1.55; }
+    .notice { padding: 10px 11px; border-radius: 9px; background: #f5f7f6; }
+    .notice.failed { color: var(--red); background: var(--red-soft); }
+    .notice.pending { color: var(--amber); background: var(--amber-soft); }
+    .notice.low-confidence { margin-bottom: 10px; color: var(--amber); background: var(--amber-soft); }
+    .attributes { display: flex; flex-wrap: wrap; gap: 6px; margin: 13px 0 0; padding: 0; list-style: none; }
+    .attributes li { padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; color: #485a53; background: #fbfcfb; font-size: 11px; line-height: 1.35; }
+    .confidence { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+    .confidence strong { color: var(--ink); }
+    .similar-action { margin-top: 14px; }
+    .similar-results { display: grid; gap: 10px; margin-top: 12px; }
+    .similar-results-title { margin: 4px 0 0; font-size: 15px; }
+    .similar-result { display: block; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfb; }
+    .similar-result .preview { height: 82px; border-radius: 7px; }
+    .similar-result-body { min-width: 0; }
+    .similar-result .filename { margin-bottom: 4px; font-size: 13px; }
+    .similar-result .category { margin: 0 0 5px; }
+    .similar-result .caption { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .similar-score { margin: 0 0 5px; color: var(--green); font-size: 12px; font-weight: 700; }
+    .similar-notice { margin-top: 12px; }
+    .empty, .error, .loading { padding: 48px 20px; border: 1px dashed #ccd8d1; border-radius: 14px; color: var(--muted); text-align: center; background: #ffffffa8; line-height: 1.6; }
+    .error { border-color: #efc2c2; color: var(--red); background: #fff9f9; }
+    .pagination { display: flex; justify-content: center; gap: 10px; margin: 22px 0 0; }
+    .pagination .button { min-width: 100px; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .shell { padding: 28px 16px 40px; }
+      .grid, .toolbar { grid-template-columns: 1fr; }
+      .toolbar-actions { align-items: stretch; }
+      .toolbar-actions .button { flex: 1; }
+      .results-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .preview { height: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">FlyRank · Image catalog</p>
+      <h1>Analysis results</h1>
+      <p class="intro">Browse the image records and analysis saved by the batch-processing API. Results shown here come directly from the database.</p>
+    </header>
+
+    <form class="toolbar" id="filters">
+      <div class="field">
+        <label for="search">Filename or path</label>
+        <input id="search" name="search" type="search" maxlength="255" placeholder="Try flower_01.jpg">
+      </div>
+      <div class="field">
+        <label for="category">Category</label>
+        <input id="category" name="category" type="text" maxlength="255" placeholder="Any category">
+      </div>
+      <div class="field">
+        <label for="status">Processing status</label>
+        <select id="status" name="status">
+          <option value="">All statuses</option>
+          <option value="completed">Completed</option>
+          <option value="processing">Processing</option>
+          <option value="failed">Failed</option>
+          <option value="pending">Pending</option>
+          <option value="flagged">Flagged</option>
+        </select>
+      </div>
+      <div class="toolbar-actions">
+        <button class="button primary" type="submit">Apply filters</button>
+        <button class="button" id="refresh" type="button">Refresh</button>
+      </div>
+    </form>
+
+    <section aria-live="polite" aria-busy="false">
+      <div class="results-head">
+        <strong>Image records</strong>
+        <span class="results-count" id="count"></span>
+      </div>
+      <div id="loading" class="loading" hidden>Loading image records…</div>
+      <div id="error" class="error" role="alert" hidden></div>
+      <div id="empty" class="empty" hidden>No image records match these filters.</div>
+      <div id="grid" class="grid"></div>
+      <nav class="pagination" aria-label="Results pages">
+        <button class="button" id="previous" type="button">Previous</button>
+        <button class="button" id="next" type="button">Next</button>
+      </nav>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const pageSize = 12;
+      let offset = 0;
+      let activeRequest;
+      const form = document.querySelector("#filters");
+      const grid = document.querySelector("#grid");
+      const loading = document.querySelector("#loading");
+      const errorBox = document.querySelector("#error");
+      const empty = document.querySelector("#empty");
+      const count = document.querySelector("#count");
+      const previous = document.querySelector("#previous");
+      const next = document.querySelector("#next");
+
+      function textElement(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = text;
+        return element;
+      }
+
+      function addAnalysis(card, image) {
+        if (image.status === "pending" || image.status === "processing") {
+          if (image.status === "processing") {
+            card.append(textElement("p", "notice pending", "Image processing is in progress."));
+            return;
+          }
+          card.append(textElement("p", "notice pending", "Waiting for processing. Analysis is not available yet."));
+          return;
+        }
+        if (image.status === "failed") {
+          card.append(textElement("p", "notice failed", "Image processing failed. No detailed failure reason was stored."));
+          return;
+        }
+        if (["completed", "processed"].includes(image.status) && image.low_confidence) {
+          card.append(textElement("p", "notice low-confidence", "Processed successfully, but confidence is below the configured threshold."));
+        }
+        if (image.subject) card.append(textElement("h3", "subject", image.subject));
+        if (image.caption) card.append(textElement("p", "caption", image.caption));
+
+        const attributes = image.attributes && typeof image.attributes === "object"
+          ? Object.entries(image.attributes)
+          : [];
+        if (attributes.length) {
+          const list = document.createElement("ul");
+          list.className = "attributes";
+          for (const [name, value] of attributes) {
+            list.append(textElement("li", "", `${name}: ${String(value)}`));
+          }
+          card.append(list);
+        }
+
+        if (Number.isFinite(image.confidence)) {
+          card.append(textElement("p", "confidence", `Confidence: ${Math.round(image.confidence * 100)}%`));
+        }
+      }
+
+      function createPreview(localPath, filename) {
+        const preview = document.createElement("div");
+        preview.className = "preview";
+        const fallback = textElement("p", "preview-fallback", "Preview unavailable");
+        if (localPath) {
+          const img = document.createElement("img");
+          img.alt = filename ? `Preview of ${filename}` : "Image preview";
+          img.loading = "lazy";
+          img.src = `/image-files/${localPath.split("/").map(encodeURIComponent).join("/")}`;
+          img.addEventListener("load", () => fallback.remove(), { once: true });
+          img.addEventListener("error", () => {
+            img.remove();
+            fallback.textContent = "Image preview could not be loaded";
+          }, { once: true });
+          preview.append(img);
+        } else {
+          fallback.textContent = "No local preview is available";
+        }
+        preview.append(fallback);
+        return preview;
+      }
+
+      function createSimilarResult(match) {
+        const result = document.createElement("article");
+        result.className = "similar-result";
+
+        const body = document.createElement("div");
+        body.className = "similar-result-body";
+        const topRow = document.createElement("div");
+        topRow.className = "card-top";
+        topRow.append(textElement("h3", "filename", match.filename || "Unnamed image"));
+        const badgeClass = match.accepted ? "processed" : "failed";
+        const badgeText = match.accepted ? "Accepted" : "Not Matched";
+        topRow.append(textElement("span", `badge ${badgeClass}`, badgeText));
+        body.append(topRow);
+        const score = Number(match.similarity_score);
+        body.append(textElement(
+          "p",
+          "similar-score",
+          Number.isFinite(score) ? `Similarity: ${score.toFixed(3)}` : "Similarity unavailable"
+        ));
+        if (!match.accepted && match.reason) {
+          body.append(textElement("p", "notice failed similar-notice", match.reason));
+        }
+        result.append(body);
+        return result;
+      }
+
+      async function loadSimilarImages(image, button, results) {
+        button.disabled = true;
+        results.replaceChildren(textElement("p", "notice similar-notice", "Finding similar images…"));
+        try {
+          const response = await fetch(`/images/${encodeURIComponent(image.id)}/similar?limit=10`);
+          if (response.status === 409) {
+            results.replaceChildren(textElement("p", "notice pending similar-notice", "Similar images are unavailable because this image has no valid embedding."));
+            return;
+          }
+          if (!response.ok) {
+            throw new Error(`Could not find similar images (HTTP ${response.status}). Please try again.`);
+          }
+          const matchResponse = await response.json();
+          if (
+            !matchResponse
+            || !["matched", "no_match"].includes(matchResponse.status)
+            || !Array.isArray(matchResponse.suggestions)
+          ) {
+            throw new Error("The API returned an invalid similar-images response.");
+          }
+          if (!matchResponse.suggestions.length) {
+            results.replaceChildren(textElement(
+              "p",
+              "notice similar-notice",
+              matchResponse.reason || "No similar images with valid embeddings are available yet."
+            ));
+            return;
+          }
+          const resultElements = [
+            textElement("h3", "similar-results-title", "Image Matching Results"),
+            ...matchResponse.suggestions.map(createSimilarResult),
+          ];
+          if (matchResponse.reason) {
+            resultElements.unshift(textElement("p", "notice similar-notice", matchResponse.reason));
+          }
+          results.replaceChildren(...resultElements);
+        } catch (error) {
+          results.replaceChildren(textElement(
+            "p",
+            "notice failed similar-notice",
+            error instanceof TypeError
+              ? "Could not reach the API. Check that the service is running, then try again."
+              : error.message
+          ));
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      function createCard(image) {
+        const article = document.createElement("article");
+        article.className = "card";
+
+        article.append(createPreview(image.local_path, image.filename));
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+        const top = document.createElement("div");
+        top.className = "card-top";
+        top.append(textElement("h2", "filename", image.filename || "Unnamed image"));
+        const isProcessed = ["completed", "processed"].includes(image.status);
+        const badgeClass = isProcessed && image.low_confidence
+          ? "low-confidence"
+          : image.status;
+        const badgeText = isProcessed
+          ? `Processed · ${image.low_confidence ? "Low" : "High"} confidence`
+          : image.status || "unknown";
+        top.append(textElement("span", `badge ${badgeClass}`, badgeText));
+        body.append(top);
+        body.append(textElement("p", "category", image.category || "Uncategorized"));
+        addAnalysis(body, image);
+        const hasValidEmbedding =
+          isProcessed && image.embedding_status === "embedded";
+        const similarResults = document.createElement("div");
+        similarResults.className = "similar-results";
+        if (hasValidEmbedding) {
+          const button = textElement("button", "button similar-action", "Find similar images");
+          button.type = "button";
+          button.addEventListener("click", () => {
+            loadSimilarImages(image, button, similarResults);
+          });
+          body.append(button);
+        } else {
+          const message = image.status === "failed"
+            ? "Similar images are unavailable because this image failed processing."
+            : image.status === "pending"
+              ? "Similar images are available after successful processing and embedding."
+              : image.embedding_status === "failed"
+                ? "Similar images are unavailable because embedding generation failed."
+                : "Similar images are unavailable because this image has no embedding.";
+          similarResults.append(textElement("p", "notice pending similar-notice", message));
+        }
+        body.append(similarResults);
+        article.append(body);
+        return article;
+      }
+
+      async function loadResults() {
+        if (activeRequest) activeRequest.abort();
+        const request = new AbortController();
+        activeRequest = request;
+        const params = new URLSearchParams({ limit: String(pageSize), offset: String(offset) });
+        for (const name of ["search", "category", "status"]) {
+          const value = form.elements[name].value.trim();
+          if (value) params.set(name, value);
+        }
+
+        grid.replaceChildren();
+        errorBox.hidden = true;
+        empty.hidden = true;
+        loading.hidden = false;
+        count.textContent = "";
+        previous.disabled = offset === 0;
+        next.disabled = true;
+        document.querySelector("section[aria-live]").setAttribute("aria-busy", "true");
+
+        try {
+          const response = await fetch(`/images?${params}`, { signal: request.signal });
+          if (!response.ok) {
+            throw new Error(`The API returned HTTP ${response.status}. Please try again.`);
+          }
+          const images = await response.json();
+          for (const image of images) grid.append(createCard(image));
+          empty.hidden = images.length !== 0;
+          count.textContent = images.length
+            ? `Showing ${offset + 1}–${offset + images.length}`
+            : "0 results";
+          next.disabled = images.length < pageSize;
+        } catch (error) {
+          if (error.name !== "AbortError") {
+            errorBox.textContent = error instanceof TypeError
+              ? "Could not reach the API. Check that the service is running, then refresh."
+              : error.message;
+            errorBox.hidden = false;
+          }
+        } finally {
+          if (activeRequest === request) {
+            loading.hidden = true;
+            document.querySelector("section[aria-live]").setAttribute("aria-busy", "false");
+          }
+        }
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        offset = 0;
+        loadResults();
+      });
+      document.querySelector("#refresh").addEventListener("click", loadResults);
+      previous.addEventListener("click", () => {
+        offset = Math.max(0, offset - pageSize);
+        loadResults();
+      });
+      next.addEventListener("click", () => {
+        offset += pageSize;
+        loadResults();
+      });
+      loadResults();
+    })();
+  </script>
+</body>
+</html>
