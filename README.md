@@ -1,134 +1,47 @@
-# FlyRank – AI Image Relevance Engine
+# AI Image Relevance
 
-An offline-first image matching service built with **Python, FastAPI, PostgreSQL, Docker, and Sentence Transformers**. FlyRank registers an image catalog, generates local embeddings for selected images, and ranks relevant images for posts using cosine similarity and metadata-based validation.
+AI Image Relevance is an offline-first image matching service built with **Python, FastAPI, PostgreSQL, Docker, and Sentence Transformers**. It registers an image catalog, processes selected images using locally stored metadata, generates semantic embeddings, and ranks relevant images for a given post using cosine similarity.
+
+The system also includes a mismatch guard that checks image metadata, subject compatibility, confidence, and similarity thresholds before accepting a suggestion.
+
+The default workflow uses local processing and does not require an external image-analysis API.
 
 ---
 
-## 1. Project Overview
+## 1. Project Objectives
 
-FlyRank is designed to find relevant images for written content without depending on an external image-analysis API in its default workflow.
+The main objectives of this project are:
 
-The system:
+- Register all 41 catalog images in PostgreSQL.
+- Keep all registered image records available in the database.
+- Process only eight selected metadata-backed images.
+- Generate embeddings locally using Sentence Transformers.
+- Compare image and post embeddings using cosine similarity.
+- Rank suggestions from highest to lowest similarity.
+- Reject unsuitable suggestions using a metadata-based mismatch guard.
+- Return similarity scores, acceptance status, and rejection reasons through the API.
+- Provide an API results page to display matching results.
+- Keep external AI services optional and outside the default offline workflow.
 
-- Registers all 41 catalog images in PostgreSQL.
-- Processes only eight selected metadata-backed images.
-- Keeps the remaining 33 images registered but unprocessed.
-- Loads image metadata from local JSON files.
-- Generates embeddings locally using Sentence Transformers.
-- Compares image and post embeddings using cosine similarity.
-- Ranks image suggestions by raw similarity score.
-- Uses a mismatch guard to reject incompatible subjects.
-- Returns explanations for rejected candidates.
-- Provides API responses that can be displayed on a results page.
+## 2. Technology Stack
 
-### Key Features
-
-| Feature | Implementation |
+| Component | Technology |
 |---|---|
-| Backend | Python + FastAPI |
+| Programming language | Python |
+| Backend framework | FastAPI |
 | Database | PostgreSQL |
-| Containerization | Docker Compose |
-| Image metadata | Local JSON files |
-| Embedding model | `sentence-transformers/all-mpnet-base-v2` |
-| Embedding dimensions | 768 |
+| ORM | SQLAlchemy |
+| Containerization | Docker and Docker Compose |
+| Embedding model | sentence-transformers/all-mpnet-base-v2 |
+| Embedding library | Sentence Transformers |
 | Similarity algorithm | Cosine similarity |
-| Matching validation | Metadata and subject mismatch guard |
-| Default processing mode | Offline |
-| Default embedding mode | Local |
+| Metadata validation | Pydantic |
+| Frontend results page | HTML |
+| Testing | Pytest |
 
----
+## 3. System Configuration
 
-## 2. Project Goals and Processing Scope
-
-The project maintains a catalog of 41 images across four animal categories.
-
-Only eight selected images are processed and embedded.
-
-| Category | Registered | Embedded | Unprocessed |
-|---|---:|---:|---:|
-| Red Fox | Included in 41 | 2 | Remaining records |
-| Wolf | Included in 41 | 2 | Remaining records |
-| Cat | Included in 41 | 2 | Remaining records |
-| Dog | Included in 41 | 2 | Remaining records |
-| **Total** | **41** | **8** | **33** |
-
-### Selected Images
-
-The eight selected images are:
-
-- `fox_1.jpg`
-- `fox_2.jpg`
-- `wolf_1.jpg`
-- `wolf_2.jpg`
-- `cat_1.jpg`
-- `cat_2.jpg`
-- `Dog_1.jpg`
-- `dog_2.jpg`
-
-The remaining 33 image records remain registered in PostgreSQL without embeddings.
-
-This selective processing approach reduces unnecessary computation while allowing the matching engine to demonstrate semantic matching across four categories.
-
----
-
-## 3. System Architecture
-
-FlyRank uses separate components for image registration, metadata processing, embedding generation, similarity calculation, and result generation.
-
-### Architecture Flow Diagram
-
-```mermaid
-flowchart TD
-    A[Image Corpus - 41 Images] --> B[FastAPI Registration]
-    B --> C[(PostgreSQL Database)]
-    C --> D[Image Processing Job]
-    D --> E{Selected Image?}
-    E -->|No| F[Remain Registered and Pending]
-    E -->|Yes| G[Offline Metadata Loader]
-    G --> H[Validate Local JSON Metadata]
-    H --> I[Sentence Transformers]
-    I --> J[Generate 768-D Embedding]
-    J --> K[(Store Metadata and Embedding)]
-    K --> L[Post Matching Request]
-    L --> M[Generate Post Embedding]
-    M --> N[Cosine Similarity]
-    N --> O[Rank Candidates]
-    O --> P[Metadata and Subject Guard]
-    P --> Q[Accepted and Rejected Suggestions]
-    Q --> R[JSON API Response]
-    R --> S[Results Page]
-```
-
-### Matching Sequence Diagram
-
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant API as FastAPI
-    participant DB as PostgreSQL
-    participant M as Local Metadata
-    participant ML as Sentence Transformers
-    participant G as Matching Guard
-
-    U->>API: Create or select a post
-    API->>DB: Retrieve post and image records
-    API->>ML: Generate post embedding
-    ML-->>API: 768-dimensional vector
-    API->>DB: Retrieve compatible image embeddings
-    DB-->>API: Candidate images and metadata
-    API->>API: Calculate cosine similarity
-    API->>API: Sort candidates by score
-    API->>G: Validate candidate compatibility
-    G-->>API: Accepted or rejected with reason
-    API->>DB: Store suggestions
-    API-->>U: Ranked matching response
-```
-
----
-
-## 4. Offline Processing Workflow
-
-The default application configuration is:
+The default configuration is:
 
 ```env
 VISION_MODE=offline
@@ -140,21 +53,95 @@ LOW_CONFIDENCE_THRESHOLD=0.5
 HF_HOME=./model-cache
 ```
 
-The supported offline workflow does not require Gemini or another external image-analysis API.
+### Offline processing
 
-### Processing Steps
+- `VISION_MODE=offline` loads image descriptions and attributes from local JSON metadata files.
+- `EMBEDDING_MODE=local` generates embeddings using Sentence Transformers.
+- No external image-analysis API is required for the supported default workflow.
+- Image metadata is loaded from the local `metadata/` directory.
+- The embedding model used is `sentence-transformers/all-mpnet-base-v2`.
 
-1. Image records are registered in PostgreSQL.
-2. The background processing job receives the selected image IDs.
-3. The offline metadata loader searches the local `metadata/` directory.
-4. Metadata is validated against the expected structure.
-5. The local embedding model generates a 768-dimensional vector.
-6. Metadata, embedding, and model information are stored in PostgreSQL.
-7. Images without selected processing instructions remain unprocessed.
+**Note:** The model must be available in the local Hugging Face cache. Its initial download may require an internet connection if it has not already been cached.
 
-### Metadata Example
+## 4. Image Corpus and Processing
 
-Example metadata for a red fox:
+The project maintains a catalog of 41 registered images across four animal categories.
+
+| Category | Registered | Processed |
+|---|---:|---:|
+| Red Fox |  |  |
+| Wolf |  |  |
+| Cat |  |  |
+| Dog |  |  |
+| **Total** | **41** | **8** |
+
+Only the following eight images are selected for offline metadata processing and embedding generation:
+
+- `fox_1.jpg`
+- `fox_2.jpg`
+- `wolf_1.jpg`
+- `wolf_2.jpg`
+- `cat_1.jpg`
+- `cat_2.jpg`
+- `Dog_1.jpg`
+- `dog_2.jpg`
+
+The remaining 33 images stay registered in PostgreSQL but are not processed or embedded.
+
+This is an intentional processing policy, not a registration failure.
+
+## 5. System Architecture
+
+The following diagram illustrates the complete processing and matching workflow.
+
+```mermaid
+flowchart TD
+    A["Image Corpus<br/>41 Images"] --> B["Image Registration API"]
+    B --> C[("PostgreSQL Database<br/>41 Registered Records")]
+
+    C --> D["Select 8 Images"]
+    D --> E["Offline Metadata Loader"]
+    E --> F{"Metadata Available?"}
+
+    F -->|Yes| G["Validate Metadata"]
+    F -->|No| H["Remain Pending<br/>No Embedding"]
+
+    G --> I["Sentence Transformers<br/>all-mpnet-base-v2"]
+    I --> J["Generate 768-D Embeddings"]
+    J --> K[("Store Metadata<br/>and Embeddings")]
+
+    L["Post Title and Content"] --> M["Generate Post Embedding"]
+    M --> N["Cosine Similarity"]
+    K --> N
+
+    N --> O["Rank Candidates<br/>Highest Score First"]
+    O --> P["Mismatch Guard"]
+    P --> Q{"Pass Validation?"}
+
+    Q -->|Yes| R["Accepted Suggestions"]
+    Q -->|No| S["Rejected Suggestions<br/>With Reasons"]
+
+    R --> T["Matching API Response"]
+    S --> T
+    T --> U["Results Page"]
+```
+
+### Architecture components
+
+1. **Image Registration:** Registers the image catalog in PostgreSQL.
+2. **Offline Metadata Loader:** Reads metadata from local JSON files.
+3. **Metadata Validation:** Checks the structure and required metadata fields.
+4. **Embedding Generator:** Creates local 768-dimensional embeddings.
+5. **Database Storage:** Stores metadata and embeddings for processed images.
+6. **Matching Engine:** Calculates cosine similarity between post and image embeddings.
+7. **Mismatch Guard:** Checks similarity, confidence, subject, and category compatibility.
+8. **Results API:** Returns ranked suggestions and explanations.
+
+## 6. Image Metadata Structure
+
+Each processed image has structured metadata containing information such as its subject, category, caption, and visual attributes.
+
+Example:
 
 ```json
 {
@@ -162,149 +149,141 @@ Example metadata for a red fox:
   "subject": "red fox",
   "category": "red_fox",
   "description": "A red fox standing on snow, shown in side view.",
-  "attributes": [
-    {
-      "name": "pose",
-      "value": "standing"
-    },
-    {
-      "name": "setting",
-      "value": "snow"
-    }
-  ],
+  "attributes": {
+    "coat": "orange fur",
+    "pose": "standing",
+    "setting": "snow"
+  },
   "confidence": null,
   "metadata_source": "manual_visual_review",
   "model": null
 }
 ```
 
-The local metadata is used to create descriptive text for embedding generation.
+The metadata is validated before being used by the matching system.
 
----
+The local metadata workflow uses manually reviewed descriptions rather than requiring a remote vision model.
 
-## 5. Embedding Generation and Similarity Calculation
+## 7. Embedding Generation
 
-FlyRank uses:
+The project uses:
 
 **Model:** `sentence-transformers/all-mpnet-base-v2`
 
-The model converts image descriptions and post content into numerical vectors with 768 dimensions.
+This model converts text into numerical vectors representing semantic meaning.
 
-The resulting vectors are stored in PostgreSQL.
+For example:
 
-### Cosine Similarity
+- Image description: "A red fox standing in a forest."
+- Post content: "A red fox spotted in the forest."
 
-Similarity is calculated using cosine similarity:
+The system generates embeddings for both descriptions and compares them.
+
+Each embedding contains 768 numerical dimensions.
+
+Only the eight selected images receive stored embeddings. Post embeddings are generated locally when matching posts.
+
+## 8. Matching Algorithm
+
+The matching engine uses cosine similarity to compare post embeddings with image embeddings.
+
+The cosine similarity formula is:
 
 \[
-\text{Cosine Similarity}(A,B)=
+\operatorname{cosine}(A,B)=
 \frac{A\cdot B}{\|A\|\|B\|}
 \]
 
-Where:
+The result represents the similarity between two embedding vectors.
 
-- A represents the post embedding.
-- B represents the candidate image embedding.
-- A higher score indicates greater semantic similarity.
+### Matching rules
 
-### Matching Rules
+- Only valid and compatible embeddings are compared.
+- The query image is excluded from its own suggestions when using image-to-image matching.
+- Similarity scores are retained at full precision for threshold comparison.
+- Suggestions are sorted in descending order of raw similarity.
+- A configurable threshold determines whether a candidate passes the similarity check.
+- Metadata and species compatibility are checked by the mismatch guard.
+- Rejected suggestions remain visible with their rejection reasons.
 
-- Only valid embeddings from compatible models are compared.
-- The query image is excluded from its own suggestions.
-- Scores are compared without rounding.
-- Suggestions are sorted in descending similarity order.
-- The configured threshold determines whether a candidate passes the similarity requirement.
-- The mismatch guard checks subject and metadata compatibility.
+### Current threshold configuration
 
-A candidate must pass both the similarity requirement and the applicable metadata checks to be accepted.
+| Parameter | Value |
+|---|---:|
+| Similarity threshold | 0.65 |
+| Low confidence threshold | 0.50 |
+| Embedding dimensions | 768 |
 
----
+The threshold is configurable through the environment. It should be evaluated against labeled examples before being treated as a final production-quality value.
 
-## 6. Mismatch Guard
+## 9. Mismatch Guard
 
-The mismatch guard prevents semantically related but incorrect images from being accepted.
+The mismatch guard prevents semantically similar but incorrect images from being accepted.
 
-For example, a fox and a wolf may both appear in wildlife-related content, but they are different animal subjects.
+For example, a wolf and a red fox may both appear in woodland environments, but they are different animal subjects.
+
+The guard checks:
+
+1. Candidate processing status.
+2. Classification confidence, when available.
+3. Required metadata fields.
+4. Attribute structure and validity.
+5. Similarity threshold.
+6. Subject and species compatibility.
+7. Category compatibility.
+8. Incompatible metadata attributes.
 
 ### Example
 
-**Post:**
+**Post:** Red Fox in the Forest
 
-Title: `Red Fox in the Forest`
+**Candidate 1:** Red fox standing on snow.
 
-Content: `A red fox spotted in the forest`
+Result: Accepted if the similarity and metadata checks pass.
 
-**Expected behavior:**
+**Candidate 2:** Gray-brown wolf standing in woodland.
 
-- Red fox candidates should be accepted if they pass the configured checks.
-- Wolf candidates should be rejected because their subject does not match.
-- Dog candidates should also be rejected.
-- Every rejected candidate should include an explanation.
+Result: Rejected because the expected subject is a red fox but the candidate subject is a wolf.
 
-Example rejection:
+The rejection is accompanied by a human-readable explanation.
 
-```text
-Animal category mismatch: expected fox, detected wolf.
-```
+## 10. API Endpoints
 
-The API can return accepted and rejected candidates together, allowing the caller to inspect the ranking and the reasons behind each decision.
+The FastAPI backend exposes endpoints for image registration, processing, matching, posts, and suggestion review.
 
----
-
-## 7. API Documentation
-
-The FastAPI application exposes endpoints for image registration, processing, post management, and matching.
-
-Interactive API documentation is available at:
-
-```text
-http://localhost:8000/docs
-```
-
-### Main Endpoints
+The main endpoints include:
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/health` | Check application health |
+| GET | `/health` | Check API health |
 | GET | `/images` | Retrieve registered images |
 | POST | `/jobs/image-processing` | Start image processing |
+| GET | `/jobs/{job_id}` | Check background job status |
+| GET | `/images/{image_id}/similar` | Find similar images |
 | POST | `/posts` | Create a post |
 | GET | `/posts` | Retrieve posts |
-| GET | `/posts/{post_id}` | Retrieve a specific post |
+| GET | `/posts/{post_id}` | Retrieve a particular post |
 | GET | `/posts/{post_id}/images` | Retrieve ranked image suggestions |
-| GET | `/images/{id}/similar` | Find similar images |
+| POST | `/suggestions/{suggestion_id}/approve` | Approve a suggestion |
+| POST | `/suggestions/{suggestion_id}/reject` | Reject a suggestion |
 
-Use `/docs` to inspect request bodies, response schemas, and any additional available endpoints.
+The interactive API documentation is available at:
 
-### Example: Create a Post
+`http://localhost:8000/docs`
 
-Request:
+Use the actual endpoint definitions in the running application as the final reference if any route differs.
 
-```http
-POST /posts
-Content-Type: application/json
-```
+## 11. Sample Matching Output
 
-Example body (adjust to the request schema shown in `/docs`):
+The following example illustrates the response for a red fox post using the observed similarity scores.
 
-```json
-{
-  "title": "Red Fox in the Forest",
-  "content": "A red fox spotted in the forest"
-}
-```
-
-### Example: Retrieve Matching Suggestions
+### Request
 
 ```http
 GET /posts/7/images
 ```
 
-The endpoint returns ranked image suggestions for the saved post.
-
-### Example Successful Response
-
-The following illustrates the expected behavior using the observed similarity scores from the fox matching test. It assumes the 0.65 threshold and the species mismatch check are active.
+### Response
 
 ```json
 {
@@ -355,21 +334,29 @@ The following illustrates the expected behavior using the observed similarity sc
 }
 ```
 
-**Note:** This is an illustrative combined response based on the previously observed scores and the intended guard behavior. Capture and use the actual response from your final running application as submission evidence.
+The sample demonstrates that:
 
-### No-Match Response
+- Suggestions are sorted by similarity score.
+- The red fox images pass the 0.65 threshold.
+- Wolf and dog candidates are rejected by the mismatch guard.
+- The overall response is `matched` because accepted suggestions exist.
+- Rejected candidates remain available for inspection.
 
-If no candidate passes the matching requirements, the API returns:
+**Note:** This is an illustrative assembled response using the observed scores and the updated guard order. Capture the actual API response after rebuilding the Docker API container before using it as submission evidence.
+
+### No-match response
+
+When no candidate satisfies the matching requirements, the API returns:
 
 ```json
 {
   "status": "no_match",
   "suggestions": [
     {
-      "image_id": 22,
-      "filename": "fox_1.jpg",
-      "path": "red_fox/fox_1.jpg",
-      "similarity_score": 0.6874017493996046,
+      "image_id": 32,
+      "filename": "wolf_1.jpg",
+      "path": "wolf/wolf_1.jpg",
+      "similarity_score": 0.5421580259496088,
       "accepted": false,
       "reason": "Similarity is below the configured threshold."
     }
@@ -378,55 +365,67 @@ If no candidate passes the matching requirements, the API returns:
 }
 ```
 
-The score and rejection reason are retained so callers can understand why a candidate was not accepted.
+The example is illustrative. Actual rejection reasons depend on the candidate metadata and guard checks.
 
----
+## 12. Post Matching Workflow
 
-## 8. Results Page
+Posts can be created and retrieved through the API.
+
+The matching workflow is:
+
+1. Create a post using `POST /posts`.
+2. Store its title and content in PostgreSQL.
+3. Generate a local embedding for the post text.
+4. Retrieve compatible image embeddings.
+5. Calculate cosine similarity.
+6. Sort candidates by similarity.
+7. Apply the mismatch guard.
+8. Return accepted and rejected suggestions with explanations.
+
+The primary matching endpoint is:
+
+```http
+GET /posts/{post_id}/images
+```
+
+## 13. Results Page
 
 The project includes a results page at:
 
-```text
-src/static/results.html
-```
+`src/static/results.html`
 
-The page displays matching information returned by the backend.
+It displays matching information returned by the backend, including:
 
-It presents:
-
-- Image filename and path.
+- Image filename.
+- Image path.
 - Cosine similarity score.
 - Accepted or rejected status.
-- Rejection explanation when applicable.
-- Ranked suggestions.
+- Rejection reason, when applicable.
 
-The page uses backend results rather than calculating similarity independently.
+The page presents the matching results without changing the underlying similarity calculations.
 
----
+## 14. Database Design
 
-## 9. Database Design
+PostgreSQL stores the image catalog, metadata, embeddings, posts, background jobs, and suggestions.
 
-PostgreSQL stores image records, metadata, embeddings, posts, processing jobs, and matching suggestions.
-
-The main database entities include:
+The main database tables include:
 
 | Table | Purpose |
 |---|---|
-| `images` | Registered image details, metadata, status, and embeddings |
-| `posts` | User-created post content and post embeddings |
-| `jobs` | Background processing job information and progress |
-| `suggestions` | Similarity scores, acceptance status, and rejection reasons |
+| `images` | Stores registered image records and metadata |
+| `posts` | Stores post titles, content, and embeddings |
+| `jobs` | Tracks background image-processing jobs |
+| `suggestions` | Stores ranked image suggestions and review information |
 
-The embedding vectors are stored in the database using the project's configured array representation.
+The image and post embeddings are stored as database fields rather than requiring a separate vector database.
 
-The application preserves existing records during startup. Registration adds missing image paths rather than truncating or resetting existing data.
+The project uses SQLAlchemy for database access.
 
----
-
-## 10. Repository Structure
+## 15. Repository Structure
 
 ```text
-.
+AI-Image-Relevance/
+│
 ├── src/
 │   ├── api.py
 │   ├── config.py
@@ -463,189 +462,147 @@ The application preserves existing records during startup. Registration adds mis
 └── README.md
 ```
 
----
-
-## 11. Installation and Setup
+## 16. Installation and Setup
 
 ### Prerequisites
 
 Install the following:
 
-- Docker Desktop
-- Docker Compose
-- Git
+- Python 3.11 or compatible project version.
+- Docker Desktop.
+- Git.
+- GitHub account.
 
-The local Python environment is optional when running the application entirely through Docker.
-
-### Step 1: Clone the Repository
+### Step 1: Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd <YOUR_REPOSITORY_FOLDER>
+git clone YOUR_GITHUB_REPOSITORY_URL
+cd AI-Image-Relevance
 ```
 
-### Step 2: Configure Environment Variables
+Replace the repository URL with your actual GitHub repository URL.
 
-Create a `.env` file in the project root using `.env.example` as a template.
+### Step 2: Configure environment variables
 
-Example:
+Create a local `.env` file from the example:
 
-```env
-VISION_MODE=offline
-EMBEDDING_MODE=local
-METADATA_DIR=./metadata
-IMAGE_STORAGE_DIR=./images
-SIMILARITY_THRESHOLD=0.65
-LOW_CONFIDENCE_THRESHOLD=0.5
-HF_HOME=./model-cache
+```powershell
+Copy-Item .env.example .env
 ```
 
-Ensure that the database variables in `.env` match the settings in `docker-compose.yml`.
+Update the environment variables if necessary.
 
-Do not commit `.env` to GitHub.
+Do not commit the `.env` file to GitHub.
 
-### Step 3: Start the Application
-
-Build and start the containers:
+### Step 3: Start the application
 
 ```bash
 docker compose up -d --build
 ```
 
-Check the running containers:
+This starts the FastAPI application and PostgreSQL database.
 
-```bash
-docker compose ps
-```
-
-### Step 4: Check Application Health
+### Step 4: Check application health
 
 ```bash
 curl http://localhost:8000/health
 ```
 
-You can also open:
+Expected result: a successful health response.
+
+### Step 5: Open API documentation
+
+Visit:
 
 ```text
 http://localhost:8000/docs
 ```
 
-### Step 5: Verify Image Registration
+Use Swagger UI to test the available endpoints.
+
+### Step 6: Verify image registration
 
 ```bash
 curl "http://localhost:8000/images?limit=10"
 ```
 
-Application startup registers missing image paths without resetting existing records.
+Verify that the catalog is registered.
 
-### Step 6: Process the Selected Images
+### Step 7: Run automated tests
 
-Use the processing endpoint in Swagger:
-
-```text
-POST /jobs/image-processing
-```
-
-Provide the selected image IDs in the request body:
-
-```json
-{
-  "image_ids": [1, 3, 11, 14, 22, 24, 32, 34]
-}
-```
-
-The actual IDs must match the image records in your database.
-
-Check the background job status using the available job endpoint in `/docs`.
-
-The intended final processing state is:
-
-- 41 registered image records.
-- 8 processed images with valid embeddings.
-- 33 registered images remaining unprocessed.
-
-Do not submit until the database confirms these counts.
-
-### Step 7: Create a Post and Test Matching
-
-Use `POST /posts` to create a post.
-
-For example:
-
-```json
-{
-  "title": "Red Fox in the Forest",
-  "content": "A red fox spotted in the forest"
-}
-```
-
-Use the returned post ID with:
-
-```text
-GET /posts/{post_id}/images
-```
-
-Verify that relevant fox images rank above wolf and dog candidates and that incompatible subjects are rejected.
-
----
-
-## 12. Running Automated Tests
-
-The project includes tests for image registration, offline metadata validation, processing, and API response contracts.
-
-Run the test suite inside the API container:
+If the test dependencies are installed:
 
 ```bash
-docker compose exec api pytest -q
+pytest -v
 ```
 
-If the test dependencies are installed only in a local virtual environment, run:
+### Useful Docker commands
+
+Check running containers:
 
 ```bash
-pytest -q
+docker compose ps
 ```
 
-Tests should confirm:
+View API logs:
 
-- Image registration does not create duplicate paths.
-- Offline metadata is validated.
-- Selected images are processed.
-- Embeddings have the expected dimensions.
-- Similarity scores are calculated from stored vectors.
-- Candidates are ranked in descending score order.
-- The query image is excluded from its own results.
-- Different animal subjects are not treated as equivalent.
-- Invalid candidates receive rejection reasons.
-- API responses follow the expected schema.
-
-Use actual test output in the project's evidence documentation.
-
----
-
-## 13. Validation and Evaluation
-
-The current project includes automated checks for its registration, processing, metadata, embedding, and matching behavior.
-
-### Current Dataset Scope
-
-| Metric | Target |
-|---|---:|
-| Registered images | 41 |
-| Embedded images | 8 |
-| Unprocessed images | 33 |
-| Categories | 4 |
-| Embedding dimensions | 768 |
-
-### Matching Evaluation
-
-A labeled evaluation dataset is planned but is not currently included. Therefore, no top-1 precision value is claimed.
-
-To evaluate matching quality, create:
-
-```text
-evaluation/
-└── examples.json
+```bash
+docker compose logs --tail=100 api
 ```
+
+View database logs:
+
+```bash
+docker compose logs --tail=100 db
+```
+
+Stop the application:
+
+```bash
+docker compose down
+```
+
+Stopping the containers does not delete the database volume.
+
+## 17. Validation and Testing
+
+The project includes automated tests for the main application workflows.
+
+The validation areas include:
+
+- Image registration and duplicate-path handling.
+- Offline metadata loading and validation.
+- Image-processing job behavior.
+- Embedding generation and storage.
+- Cosine similarity calculation.
+- Similarity threshold comparison without rounding.
+- Descending similarity ranking.
+- Query-image exclusion for image-to-image matching.
+- Compatible embedding checks.
+- Subject and species mismatch rejection.
+- API response structure.
+- Results page rendering.
+
+### Important behavioral checks
+
+| Test | Expected result |
+|---|---|
+| Register the image corpus | 41 images registered |
+| Process selected images | 8 images embedded |
+| Check remaining images | 33 remain unembedded |
+| Match red fox post | Fox candidates rank above wolves and dogs |
+| Compare fox with wolf | Wolf rejected |
+| Compare fox with dog | Dog rejected |
+| Use unrelated post | No confident match when no candidate passes |
+| Inspect suggestions | Scores sorted in descending order |
+
+Only mark a test as passed after confirming its actual execution output.
+
+## 18. Matching Evaluation
+
+A labeled evaluation dataset is not currently included in the repository.
+
+The intended evaluation dataset contains at least 10 posts, with one expected correct image ID for each post.
 
 Example structure:
 
@@ -660,38 +617,40 @@ Example structure:
 }
 ```
 
-Run the evaluator:
+The planned evaluation command is:
 
 ```bash
-python -m src.evaluate_matching --dataset evaluation/examples.json
+python -m src.evaluate_matching \
+  --dataset evaluation/examples.json
 ```
 
-The evaluation script should compare the expected image with the first accepted suggestion and report top-1 precision.
+The evaluation measures top-1 precision:
 
-Only report evaluation results after running the evaluator against a real labeled dataset.
+\[
+\text{Top-1 Precision} =
+\frac{\text{Correct first suggestions}}
+{\text{Total evaluated posts}}
+\times 100
+\]
 
----
+No precision percentage is claimed until the labeled dataset is prepared and the evaluation script has actually been run.
 
-## 14. Configuration Reference
+## 19. Future Enhancements
 
-| Variable | Purpose |
-|---|---|
-| `VISION_MODE` | Selects offline or supported vision processing mode |
-| `EMBEDDING_MODE` | Selects local or supported embedding mode |
-| `METADATA_DIR` | Location of local metadata JSON files |
-| `IMAGE_STORAGE_DIR` | Location of image files |
-| `SIMILARITY_THRESHOLD` | Minimum similarity required for acceptance |
-| `LOW_CONFIDENCE_THRESHOLD` | Minimum accepted classification confidence |
-| `HF_HOME` | Local Hugging Face model cache location |
+Possible future improvements include:
 
-Default supported configuration:
+- Processing additional registered images.
+- Adding a labeled evaluation dataset and automated precision reporting.
+- Improving metadata coverage and validation.
+- Adding more comprehensive automated matching tests.
+- Supporting optional vision-model integrations.
+- Adding near-duplicate image detection.
+- Improving review and approval workflows.
 
-```env
-VISION_MODE=offline
-EMBEDDING_MODE=local
-```
+## 20. Conclusion
 
-Gemini integration is optional and is not required for the default offline workflow.
+AI Image Relevance demonstrates an offline-first image matching system that combines structured metadata, local semantic embeddings, cosine similarity, and a mismatch guard.
 
----
+The application registers a complete image catalog while processing only a selected subset. It ranks candidate images based on semantic similarity and rejects incompatible subjects with understandable explanations.
 
+The project demonstrates how a backend service can provide explainable image recommendations using FastAPI, PostgreSQL, Docker, and locally generated embeddings without requiring an external image-analysis API for its default workflow.
